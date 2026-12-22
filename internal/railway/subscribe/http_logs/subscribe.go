@@ -263,12 +263,14 @@ func getHttpLogs(ctx context.Context, g *railway.GraphQLClient, deploymentID uui
 				continue
 			}
 
-			path, err := getStringAttributeFromHttpLog(logs.Payload.Data.HTTPLogs[i], "path")
+			log, path, err := maskHttpLogPath(logs.Payload.Data.HTTPLogs[i])
 			if err != nil {
-				logger.Stdout.Error("failed to get path from http log",
+				logger.Stdout.Error("failed to mask path in http log, dropping it",
 					slog.String("deployment_id", deploymentID.String()),
 					logger.ErrAttr(err),
 				)
+
+				continue
 			}
 
 			statusCode, err := getInt64AttributeFromHttpLog(logs.Payload.Data.HTTPLogs[i], "httpStatus")
@@ -282,7 +284,7 @@ func getHttpLogs(ctx context.Context, g *railway.GraphQLClient, deploymentID uui
 			filteredHttpLogs = append(filteredHttpLogs, DeploymentHttpLogWithMetadata{
 				Timestamp: logTimestamp,
 
-				Log:        logs.Payload.Data.HTTPLogs[i],
+				Log:        log,
 				Path:       path,
 				StatusCode: statusCode,
 
